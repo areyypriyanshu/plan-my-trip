@@ -9,7 +9,7 @@ def generate_json(prompt):
         from google import genai
         client=genai.Client(api_key=key)
         interaction=client.interactions.create(
-            model=os.getenv('GEMINI_MODEL','gemini-2.5-flash'),
+            model=os.getenv('GEMINI_MODEL','gemini-3.6-flash'),
             input=prompt+' Return valid JSON only, with no Markdown.',
             tools=[{'type':'google_search'}],
         )
