@@ -3,8 +3,10 @@ from datetime import datetime
 from functools import wraps
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
+from dotenv import load_dotenv
 from agents.travel_manager import plan
 
+load_dotenv()
 app = Flask(__name__, static_folder="frontend", static_url_path="")
 DB = os.path.join(os.path.dirname(__file__), "travel_planner.db")
 
