@@ -1,9 +1,8 @@
-def check(request, accommodation, activities, attempt=0):
-    travelers, days = request["travelers"], request["days"]
-    transport = max(1200, 2200 * travelers - attempt * 350 * travelers)
-    food = max(750, 1050 - attempt * 150) * travelers * days
-    activity_total = sum(day["estimated_cost"] for day in activities)
-    misc = round((transport + food + activity_total) * .08)
-    total = round(accommodation["estimated_cost"] + transport + food + activity_total + misc)
-    difference = round(request["budget"] - total)
-    return {"transport": transport, "accommodation": accommodation["estimated_cost"], "food": food, "activities": activity_total, "misc": misc, "total_cost": total, "budget": request["budget"], "remaining": difference, "within_budget": difference >= 0, "recommendation": "Budget is on track." if difference >= 0 else "Try a lower-cost stay and fewer paid activities."}
+from services.gemini_service import generate_json
+def check(request,accommodation,activities,attempt=0):
+    activities_cost=sum(x['estimated_cost'] for x in activities)
+    data,sources=generate_json(f'''You are the Budget Agent. Estimate a trip to {request['destination']} for {request['travelers']} people over {request['days']} days. Stated budget ₹{request['budget']}; accommodation ₹{accommodation['estimated_cost']}; activities ₹{activities_cost}. Return {{"transport":number,"accommodation":number,"food":number,"activities":number,"misc":number,"total_cost":number,"budget":number,"remaining":number,"within_budget":boolean,"recommendation":"string"}}. Values are INR estimates; total is the component sum and remaining is budget-total.''')
+    keys={'transport','accommodation','food','activities','misc','total_cost','budget','remaining','within_budget','recommendation'}
+    if not keys<=data.keys(): raise ValueError('Incomplete budget response.')
+    for key in keys-{'within_budget','recommendation'}: data[key]=float(data[key])
+    return data,sources
