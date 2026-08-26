@@ -7,7 +7,8 @@ def generate_json(prompt):
     if not key: raise GeminiServiceError('Gemini is not configured.')
     try:
         from google import genai
-        interaction=genai.Client(api_key=key).interactions.create(
+        client=genai.Client(api_key=key)
+        interaction=client.interactions.create(
             model=os.getenv('GEMINI_MODEL','gemini-2.5-flash'),
             input=prompt+' Return valid JSON only, with no Markdown.',
             tools=[{'type':'google_search'}],
