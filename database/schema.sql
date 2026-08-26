@@ -1,0 +1,35 @@
+CREATE DATABASE IF NOT EXISTS travel_planner;
+USE travel_planner;
+
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE trips (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  source VARCHAR(100) NOT NULL,
+  destination VARCHAR(100) NOT NULL,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  travelers INT NOT NULL,
+  budget DECIMAL(12,2) NOT NULL,
+  interests JSON NOT NULL,
+  travel_style VARCHAR(30) NOT NULL,
+  generated_plan JSON NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE itineraries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  trip_id INT NOT NULL,
+  day_number INT NOT NULL,
+  morning TEXT NOT NULL,
+  afternoon TEXT NOT NULL,
+  evening TEXT NOT NULL,
+  estimated_cost DECIMAL(12,2) NOT NULL,
+  FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE
+);
