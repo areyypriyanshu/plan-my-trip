@@ -58,7 +58,7 @@ def trip_plan(user):
     data["travelers"] = int(data["travelers"]); data["budget"] = float(data["budget"])
     data["days"] = (datetime.fromisoformat(data["end_date"]) - datetime.fromisoformat(data["start_date"])).days
     try: result = plan(data)
-    except (GeminiServiceError, ValueError) as exc:
+    except (GeminiServiceError, ValueError, KeyError, TypeError) as exc:
         app.logger.warning("Gemini trip planning failed: %s", exc.__cause__ or exc)
         return jsonify(error="Unable to generate your Gemini-powered itinerary right now. Check your API key and try again."), 503
     con = db(); cur = con.execute("INSERT INTO trips(user_id,destination,start_date,end_date,budget,total,plan,created_at) VALUES(?,?,?,?,?,?,?,?)", (user["id"], data["destination"], data["start_date"], data["end_date"], data["budget"], result["budget"]["total_cost"], json.dumps(result), datetime.now().isoformat())); con.commit(); con.close(); result["id"] = cur.lastrowid

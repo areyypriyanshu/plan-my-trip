@@ -15,7 +15,7 @@ Open `http://127.0.0.1:5000`. The app uses SQLite for an easy local demo; `datab
 
 ## Gemini + current web research
 
-Create a `.env` file in the project root and add `GEMINI_API_KEY=your_key_from_google_ai_studio` and `GEMINI_MODEL=gemini-3.6-flash`. Every specialist agent uses Gemini's Interactions API with Google Search grounding: accommodation, activities, budget, and itinerary synthesis. The API key never reaches the browser. There is no local-planning fallback; if Gemini is unavailable, the user receives a plain-language error.
+Create a `.env` file in the project root and add `GEMINI_API_KEY=your_key_from_google_ai_studio` and `GEMINI_MODEL=gemini-3.6-flash`. The Travel Manager uses one Gemini Interactions API request with Google Search grounding, then returns distinct Accommodation, Activity, Budget, and Itinerary outputs. This protects limited API quotas while keeping each responsibility visible. The API key never reaches the browser.
 
 ## Agentic pipeline
 
