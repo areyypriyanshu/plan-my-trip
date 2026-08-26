@@ -15,7 +15,7 @@ Open `http://127.0.0.1:5000`. The app uses SQLite for an easy local demo; `datab
 
 ## Gemini + current web research
 
-Copy `.env.example` to `.env` and add a Gemini API key from Google AI Studio. Every specialist agent uses Gemini with Google Search grounding: accommodation, activities, budget, and itinerary synthesis. The API key never reaches the browser. There is no local-planning fallback; if Gemini is unavailable, the user receives a plain-language error.
+Create a `.env` file in the project root and add `GEMINI_API_KEY=your_key_from_google_ai_studio`. Every specialist agent uses Gemini's Interactions API with Google Search grounding: accommodation, activities, budget, and itinerary synthesis. The API key never reaches the browser. There is no local-planning fallback; if Gemini is unavailable, the user receives a plain-language error.
 
 ## Agentic pipeline
 

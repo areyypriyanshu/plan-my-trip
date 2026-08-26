@@ -7,11 +7,20 @@ def generate_json(prompt):
     if not key: raise GeminiServiceError('Gemini is not configured.')
     try:
         from google import genai
-        from google.genai import types
-        response=genai.Client(api_key=key).models.generate_content(model=os.getenv('GEMINI_MODEL','gemini-2.5-flash'),contents=prompt+' Return valid JSON only, with no Markdown.',config=types.GenerateContentConfig(response_mime_type='application/json',tools=[types.Tool(google_search=types.GoogleSearch())]))
-        data=json.loads(response.text); sources=[]; seen=set(); metadata=getattr(response.candidates[0],'grounding_metadata',None) if response.candidates else None
-        for chunk in getattr(metadata,'grounding_chunks',[]) or []:
-            web=getattr(chunk,'web',None); url=getattr(web,'uri',None)
-            if url and url not in seen: sources.append({'title':getattr(web,'title',None) or 'Travel source','url':url}); seen.add(url)
+        interaction=genai.Client(api_key=key).interactions.create(
+            model=os.getenv('GEMINI_MODEL','gemini-2.5-flash'),
+            input=prompt+' Return valid JSON only, with no Markdown.',
+            tools=[{'type':'google_search'}],
+        )
+        text=getattr(interaction,'output_text','').strip()
+        if text.startswith('```'):
+            text=text.split('\n',1)[1].rsplit('```',1)[0].strip()
+        data=json.loads(text); sources=[]; seen=set()
+        for step in getattr(interaction,'steps',[]) or []:
+            for block in getattr(step,'content',[]) or []:
+                for annotation in getattr(block,'annotations',[]) or []:
+                    url=getattr(annotation,'url',None)
+                    if url and url not in seen:
+                        sources.append({'title':getattr(annotation,'title',None) or 'Travel source','url':url}); seen.add(url)
         return data,sources
     except Exception as exc: raise GeminiServiceError('Gemini could not generate this itinerary right now.') from exc
