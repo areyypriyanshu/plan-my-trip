@@ -5,7 +5,7 @@ from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from agents.travel_manager import plan
-from services.gemini_service import GeminiServiceError
+from services.ollama_service import OllamaServiceError
 
 load_dotenv()
 app = Flask(__name__, static_folder="frontend", static_url_path="")
@@ -58,9 +58,9 @@ def trip_plan(user):
     data["travelers"] = int(data["travelers"]); data["budget"] = float(data["budget"])
     data["days"] = (datetime.fromisoformat(data["end_date"]) - datetime.fromisoformat(data["start_date"])).days
     try: result = plan(data)
-    except (GeminiServiceError, ValueError, KeyError, TypeError) as exc:
-        app.logger.warning("Gemini trip planning failed: %s", exc.__cause__ or exc)
-        return jsonify(error="Unable to generate your Gemini-powered itinerary right now. Check your API key and try again."), 503
+    except (OllamaServiceError, ValueError, KeyError, TypeError) as exc:
+        app.logger.warning("Ollama trip planning failed: %s", exc.__cause__ or exc)
+        return jsonify(error="Unable to generate your local Ollama itinerary. Ensure Ollama is running and the selected model is installed."), 503
     con = db(); cur = con.execute("INSERT INTO trips(user_id,destination,start_date,end_date,budget,total,plan,created_at) VALUES(?,?,?,?,?,?,?,?)", (user["id"], data["destination"], data["start_date"], data["end_date"], data["budget"], result["budget"]["total_cost"], json.dumps(result), datetime.now().isoformat())); con.commit(); con.close(); result["id"] = cur.lastrowid
     return jsonify(result)
 

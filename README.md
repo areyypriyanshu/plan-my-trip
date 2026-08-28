@@ -13,9 +13,22 @@ python app.py
 
 Open `http://127.0.0.1:5000`. The app uses SQLite for an easy local demo; `database/schema.sql` is included for the PRD's MySQL/XAMPP setup.
 
-## Gemini + current web research
+## Local Ollama setup
 
-Create a `.env` file in the project root and add `GEMINI_API_KEY=your_key_from_google_ai_studio` and `GEMINI_MODEL=gemini-3.6-flash`. The Travel Manager uses one Gemini Interactions API request with Google Search grounding, then returns distinct Accommodation, Activity, Budget, and Itinerary outputs. This protects limited API quotas while keeping each responsibility visible. The API key never reaches the browser.
+Install [Ollama](https://ollama.com), then download the recommended local model:
+
+```powershell
+ollama pull llama3.2:3b
+```
+
+Ollama runs locally at `http://localhost:11434` and needs no API key. Optionally create a `.env` file in the project root:
+
+```env
+OLLAMA_MODEL=llama3.2:3b
+OLLAMA_BASE_URL=http://localhost:11434
+```
+
+The Travel Manager uses one local Ollama request and returns distinct Accommodation, Activity, Budget, and Itinerary outputs. Local models do not have built-in live web search, so all prices and recommendations remain estimates.
 
 ## Agentic pipeline
 
