@@ -38,17 +38,29 @@ def _normalise(data, request):
         budget["recommendation"] = "This estimate exceeds the stated budget. A lower-cost stay, transport option, or fewer paid activities is needed."
     return stay, data["activities"], budget, data["itinerary"]
 
+def _destination_only(stay, activities, source):
+    """Source-city attractions are invalid; only the destination belongs in the plan."""
+    source = source.strip().lower()
+    place_text = " ".join([stay["location"], *(f"{day['morning']} {day['afternoon']} {day['evening']}" for day in activities)]).lower()
+    return source not in place_text
+
 def plan(request):
     caps = {"transport": round(request["budget"] * .20), "accommodation": round(request["budget"] * .25), "food": round(request["budget"] * .30), "activities": round(request["budget"] * .15), "misc": round(request["budget"] * .10)}
-    attempts, all_sources, previous_total = [], [], None
+    attempts, all_sources, previous_total, location_issue = [], [], None, False
     for attempt in range(1, 4):
-        revision = "" if previous_total is None else f"This is budget re-plan {attempt}. The previous plan totaled ₹{previous_total}, which exceeded the limit. Replace it with a genuinely cheaper plan that obeys every cap."
-        prompt = f'''You are the Travel Manager Agent coordinating Accommodation, Activity, Budget and Itinerary roles. Trip: {request['source']} to {request['destination']}, {request['start_date']} to {request['end_date']}, {request['days']} days, {request['travelers']} travelers, budget ₹{request['budget']}, style {request['travel_style']}, interests {', '.join(request['interests'])}. {revision}
+        revision_parts = []
+        if previous_total is not None: revision_parts.append(f"The previous plan totaled ₹{previous_total}, which exceeded the limit. Replace it with a genuinely cheaper plan that obeys every cap.")
+        if location_issue: revision_parts.append(f"The previous plan incorrectly included attractions from the origin, {request['source']}. Replace every such stay and activity with places in {request['destination']} only.")
+        revision = " ".join(revision_parts)
+        prompt = f'''You are the Travel Manager Agent coordinating Accommodation, Activity, Budget and Itinerary roles. Trip origin: {request['source']}. Destination: {request['destination']}. Dates: {request['start_date']} to {request['end_date']}; {request['days']} days; {request['travelers']} travelers; budget ₹{request['budget']}; style {request['travel_style']}; interests {', '.join(request['interests'])}. {revision}
+The source is for transport context only. The accommodation and every morning, afternoon, and evening activity MUST be located in {request['destination']} only. Do not include any attraction, hotel, restaurant, or activity from {request['source']}.
 The ₹{request['budget']} budget is a non-negotiable hard limit. Use economical stays, public/shared transport and mostly free activities. Maximum INR allocations: transport ₹{caps['transport']}, accommodation ₹{caps['accommodation']}, food ₹{caps['food']}, activities ₹{caps['activities']}, misc ₹{caps['misc']}. Never claim live availability or quotes.
 Return exactly one JSON object with accommodation (name, location, rating, estimated_cost, reason), activities (exactly {request['days']} days with day, morning, afternoon, evening, estimated_cost), budget (transport, accommodation, food, activities, misc, recommendation), and itinerary (title, note). All amounts are INR estimates for the full group.'''
         data, sources = generate_json(prompt, PLAN_SCHEMA); all_sources.extend(sources)
         stay, activities, budget, itinerary = _normalise(data, request)
         attempts.append({"attempt": attempt, "within_budget": budget["within_budget"], "total": budget["total_cost"]})
-        if budget["within_budget"] or attempt == 3:
+        destination_only = _destination_only(stay, activities, request["source"])
+        if budget["within_budget"] and destination_only or attempt == 3:
             return {"overview": request, "accommodation": stay, "budget": budget, "itinerary": {**itinerary, "days": activities}, "replanning": attempts, "budget_exceeded": not budget["within_budget"], "research": {"enabled": False, "summary": None, "sources": list({s["url"]: s for s in all_sources}.values())}}
         previous_total = budget["total_cost"]
+        location_issue = not destination_only
