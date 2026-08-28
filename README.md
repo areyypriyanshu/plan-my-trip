@@ -28,7 +28,7 @@ OLLAMA_MODEL=llama3.2:3b
 OLLAMA_BASE_URL=http://localhost:11434
 ```
 
-The Travel Manager uses one local Ollama request and returns distinct Accommodation, Activity, Budget, and Itinerary outputs. Local models do not have built-in live web search, so all prices and recommendations remain estimates.
+The Travel Manager uses one local Ollama request with JSON Schema enforcement and returns distinct Accommodation, Activity, Budget, and Itinerary outputs. Local models do not have built-in live web search, so all prices and recommendations remain estimates.
 
 ## Agentic pipeline
 

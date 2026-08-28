@@ -9,13 +9,13 @@ class OllamaServiceError(Exception):
     """Safe, user-facing local-model error."""
 
 
-def generate_json(prompt):
+def generate_json(prompt, schema=None):
     base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
     model = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
     payload = json.dumps({
         "model": model,
         "prompt": prompt + "\nReturn valid JSON only, with no Markdown.",
-        "format": "json",
+        "format": schema or "json",
         "stream": False,
         "options": {"temperature": 0.2},
     }).encode("utf-8")

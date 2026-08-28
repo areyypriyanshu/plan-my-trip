@@ -1,10 +1,22 @@
 """One local Ollama request, structured into inspectable agent outputs."""
 from services.ollama_service import generate_json
 
+PLAN_SCHEMA = {
+    "type": "object",
+    "required": ["accommodation", "activities", "budget", "itinerary", "planning_attempts"],
+    "properties": {
+        "accommodation": {"type": "object", "required": ["name", "location", "rating", "estimated_cost", "reason"], "properties": {"name": {"type": "string"}, "location": {"type": "string"}, "rating": {"type": "number"}, "estimated_cost": {"type": "number"}, "reason": {"type": "string"}}},
+        "activities": {"type": "array", "items": {"type": "object", "required": ["day", "morning", "afternoon", "evening", "estimated_cost"], "properties": {"day": {"type": "integer"}, "morning": {"type": "string"}, "afternoon": {"type": "string"}, "evening": {"type": "string"}, "estimated_cost": {"type": "number"}}}},
+        "budget": {"type": "object", "required": ["transport", "accommodation", "food", "activities", "misc", "total_cost", "budget", "remaining", "within_budget", "recommendation"], "properties": {"transport": {"type": "number"}, "accommodation": {"type": "number"}, "food": {"type": "number"}, "activities": {"type": "number"}, "misc": {"type": "number"}, "total_cost": {"type": "number"}, "budget": {"type": "number"}, "remaining": {"type": "number"}, "within_budget": {"type": "boolean"}, "recommendation": {"type": "string"}}},
+        "itinerary": {"type": "object", "required": ["title", "note"], "properties": {"title": {"type": "string"}, "note": {"type": "string"}}},
+        "planning_attempts": {"type": "integer", "minimum": 1, "maximum": 3}
+    }
+}
+
 def plan(request):
     prompt=f'''You are the Travel Manager Agent coordinating Accommodation, Activity, Budget and Itinerary roles. Trip: {request['source']} to {request['destination']}, {request['start_date']} to {request['end_date']}, {request['days']} days, {request['travelers']} travelers, budget ₹{request['budget']}, style {request['travel_style']}, interests {', '.join(request['interests'])}. Use your travel knowledge for place-specific suggestions. Internally revise the stay and paid activities if the budget does not fit. Never claim live availability or quotes.
 Return exactly one JSON object: {{"accommodation":{{"name":"string","location":"string","rating":number,"estimated_cost":number,"reason":"string"}},"activities":[{{"day":1,"morning":"string","afternoon":"string","evening":"string","estimated_cost":number}}],"budget":{{"transport":number,"accommodation":number,"food":number,"activities":number,"misc":number,"total_cost":number,"budget":number,"remaining":number,"within_budget":boolean,"recommendation":"string"}},"itinerary":{{"title":"string","note":"string"}},"planning_attempts":number}}. Include exactly {request['days']} activity days. All amounts are full-group INR estimates. planning_attempts is 1, 2, or 3.'''
-    data,sources=generate_json(prompt)
+    data,sources=generate_json(prompt, PLAN_SCHEMA)
     required={'accommodation','activities','budget','itinerary','planning_attempts'}
     if not required<=data.keys() or not isinstance(data['activities'],list) or len(data['activities'])!=request['days']: raise ValueError('Travel Manager returned an incomplete response.')
     stay,budget=data['accommodation'],data['budget']
