@@ -26,6 +26,7 @@ Ollama runs locally at `http://localhost:11434` and needs no API key. Optionally
 ```env
 OLLAMA_MODEL=llama3.2:3b
 OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_TIMEOUT=600
 ```
 
 The Travel Manager uses one local Ollama request with JSON Schema enforcement and returns distinct Accommodation, Activity, Budget, and Itinerary outputs. Local models do not have built-in live web search, so all prices and recommendations remain estimates.

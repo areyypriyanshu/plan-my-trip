@@ -21,7 +21,8 @@ def generate_json(prompt, schema=None):
     }).encode("utf-8")
     try:
         request = Request(f"{base_url}/api/generate", data=payload, headers={"Content-Type": "application/json"}, method="POST")
-        with urlopen(request, timeout=180) as response:
+        timeout = int(os.getenv("OLLAMA_TIMEOUT", "600"))
+        with urlopen(request, timeout=timeout) as response:
             body = json.loads(response.read().decode("utf-8"))
         if body.get("error"):
             raise OllamaServiceError(body["error"])
@@ -30,5 +31,7 @@ def generate_json(prompt, schema=None):
         raise OllamaServiceError(f"Ollama returned HTTP {exc.code}. Make sure the selected model is installed.") from exc
     except URLError as exc:
         raise OllamaServiceError("Ollama is not running. Start Ollama, then run the selected model once.") from exc
+    except TimeoutError as exc:
+        raise OllamaServiceError("Ollama took too long to generate this detailed itinerary. Try again, or use a smaller local model.") from exc
     except (KeyError, json.JSONDecodeError) as exc:
         raise OllamaServiceError("Ollama returned an invalid itinerary. Please try again.") from exc

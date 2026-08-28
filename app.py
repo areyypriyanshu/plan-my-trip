@@ -83,4 +83,4 @@ def delete_trip(user, trip_id):
 @app.get("/")
 def root(): return send_from_directory("frontend", "index.html")
 
-if __name__ == "__main__": init_db(); app.run(debug=True)
+if __name__ == "__main__": init_db(); app.run(debug=os.getenv("FLASK_DEBUG") == "1")
