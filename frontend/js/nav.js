@@ -1,5 +1,6 @@
 (() => {
   const token = localStorage.getItem('wayfinder_token');
+  document.querySelectorAll('a[href="/login.html"]').forEach(link => { link.textContent = 'Log in'; });
   if (!token) return;
   document.querySelectorAll('.nav-links').forEach(nav => {
     const signIn = nav.querySelector('a[href="/login.html"]');
