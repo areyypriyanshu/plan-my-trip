@@ -17,7 +17,13 @@ Open `http://127.0.0.1:5000`. The app uses SQLite for an easy local demo; `datab
 
 ## AI API setup
 
-The app supports Groq and OpenRouter. Add the API key to the `.env` file in the project root; never place it in frontend JavaScript or commit it to Git.
+The app supports Groq and OpenRouter. Create a private `.env` file from the tracked example, then add your API key. Never place a key in frontend JavaScript or commit the `.env` file.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS or Linux, use `cp .env.example .env` instead.
 
 If a Groq request returns HTTP 403 / error 1010, use OpenRouter instead or resolve the access restriction in the Groq account; that response is an account/network access block, not an application-code error.
 
