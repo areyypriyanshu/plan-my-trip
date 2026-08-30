@@ -11,25 +11,34 @@ pip install -r requirements.txt
 python app.py
 ```
 
+If you have already installed dependencies, run `pip install -r requirements.txt` once more after this update so Python can verify secure API connections.
+
 Open `http://127.0.0.1:5000`. The app uses SQLite for an easy local demo; `database/schema.sql` is included for the PRD's MySQL/XAMPP setup.
 
-## Local Ollama setup
+## AI API setup
 
-Install [Ollama](https://ollama.com), then download the recommended local model:
+The app supports Groq and OpenRouter. Add the API key to the `.env` file in the project root; never place it in frontend JavaScript or commit it to Git.
 
-```powershell
-ollama pull llama3.2:3b
-```
-
-Ollama runs locally at `http://localhost:11434` and needs no API key. Optionally create a `.env` file in the project root:
+If a Groq request returns HTTP 403 / error 1010, use OpenRouter instead or resolve the access restriction in the Groq account; that response is an account/network access block, not an application-code error.
 
 ```env
-OLLAMA_MODEL=llama3.2:3b
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_TIMEOUT=600
+# Groq (recommended)
+LLM_PROVIDER=groq
+GROQ_API_KEY=paste-your-key-here
+GROQ_MODEL=openai/gpt-oss-20b
+LLM_TIMEOUT=90
 ```
 
-The Travel Manager uses one local Ollama request with JSON Schema enforcement and returns distinct Accommodation, Activity, Budget, and Itinerary outputs. Local models do not have built-in live web search, so all prices and recommendations remain estimates.
+Or use OpenRouter:
+
+```env
+LLM_PROVIDER=openrouter
+OPENROUTER_API_KEY=paste-your-key-here
+OPENROUTER_MODEL=openai/gpt-4o-mini
+LLM_TIMEOUT=90
+```
+
+The Travel Manager uses one cloud-model request and returns distinct Accommodation, Activity, Budget, and Itinerary outputs. Prices and recommendations remain estimates unless a live research feature is added.
 
 ## Agentic pipeline
 

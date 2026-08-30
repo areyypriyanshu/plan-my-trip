@@ -1,4 +1,4 @@
-from services.ollama_service import generate_json
+from services.llm_service import generate_json
 def check(request,accommodation,activities,attempt=0):
     activities_cost=sum(x['estimated_cost'] for x in activities)
     data,sources=generate_json(f'''You are the Budget Agent. Estimate a trip to {request['destination']} for {request['travelers']} people over {request['days']} days. Stated budget ₹{request['budget']}; accommodation ₹{accommodation['estimated_cost']}; activities ₹{activities_cost}. Return {{"transport":number,"accommodation":number,"food":number,"activities":number,"misc":number,"total_cost":number,"budget":number,"remaining":number,"within_budget":boolean,"recommendation":"string"}}. Values are INR estimates; total is the component sum and remaining is budget-total.''')

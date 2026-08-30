@@ -1,5 +1,7 @@
-"""Travel Manager: coordinates bounded, budget-aware Ollama re-planning."""
-from services.ollama_service import generate_json
+"""Travel Manager: coordinates bounded, budget-aware cloud-model re-planning."""
+import re
+
+from services.llm_service import generate_json
 
 PLAN_SCHEMA = {
     "type": "object",
@@ -12,14 +14,54 @@ PLAN_SCHEMA = {
     }
 }
 
+
+def _rating_as_number(value):
+    """Accept common model-provided rating labels, e.g. ``"3 stars"``."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    if isinstance(value, str):
+        match = re.search(r"\d+(?:\.\d+)?", value)
+        if match:
+            return float(match.group())
+    raise ValueError("Accommodation Agent returned an invalid rating.")
+
 def _normalise(data, request):
     required = {"accommodation", "activities", "budget", "itinerary"}
+    # Some OpenAI-compatible models sensibly group activity entries as
+    # {"days": [...]}; accept that equivalent shape as well as the original
+    # Ollama list response.
+    if isinstance(data.get("activities"), dict):
+        activity_data = data["activities"]
+        if isinstance(activity_data.get("days"), list):
+            data["activities"] = activity_data["days"]
+        else:
+            # OpenRouter models may return a date-keyed schedule, e.g.
+            # {"2026-11-10": {"morning": {"activity": "...", ...}}}.
+            # Convert it to the day records consumed by the frontend.
+            converted = []
+            for index, entry in enumerate(activity_data.values(), start=1):
+                if not isinstance(entry, dict):
+                    continue
+                periods = {period: entry.get(period, "") for period in ("morning", "afternoon", "evening")}
+                cost = sum(
+                    float(value.get("estimated_cost", 0))
+                    for value in periods.values()
+                    if isinstance(value, dict)
+                )
+                converted.append({
+                    "day": index,
+                    "morning": periods["morning"].get("activity", "") if isinstance(periods["morning"], dict) else str(periods["morning"]),
+                    "afternoon": periods["afternoon"].get("activity", "") if isinstance(periods["afternoon"], dict) else str(periods["afternoon"]),
+                    "evening": periods["evening"].get("activity", "") if isinstance(periods["evening"], dict) else str(periods["evening"]),
+                    "estimated_cost": cost,
+                })
+            data["activities"] = converted
     if not required <= data.keys() or not isinstance(data["activities"], list) or len(data["activities"]) != request["days"]:
         raise ValueError("Travel Manager returned an incomplete response.")
     stay, budget = data["accommodation"], data["budget"]
     for key in ("name", "location", "rating", "estimated_cost", "reason"):
         if key not in stay: raise ValueError("Accommodation Agent returned an incomplete response.")
-    stay["rating"] = float(stay["rating"]); stay["estimated_cost"] = float(stay["estimated_cost"])
+    stay["rating"] = _rating_as_number(stay["rating"]); stay["estimated_cost"] = float(stay["estimated_cost"])
     for day in data["activities"]:
         for key in ("day", "morning", "afternoon", "evening", "estimated_cost"):
             if key not in day: raise ValueError("Activity Agent returned an incomplete response.")

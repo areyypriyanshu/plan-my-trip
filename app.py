@@ -1,11 +1,11 @@
 import json, os, sqlite3, secrets
-from datetime import datetime
+from datetime import date, datetime
 from functools import wraps
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from agents.travel_manager import plan
-from services.ollama_service import OllamaServiceError
+from services.llm_service import LLMServiceError
 
 load_dotenv()
 app = Flask(__name__, static_folder="frontend", static_url_path="")
@@ -33,7 +33,13 @@ def payload_error(data):
     needed = ["source", "destination", "start_date", "end_date", "travelers", "budget", "interests", "travel_style"]
     if any(not data.get(x) for x in needed): return "Please complete every trip detail."
     if int(data["travelers"]) < 1 or float(data["budget"]) <= 0: return "Travelers and budget must be greater than zero."
-    if data["end_date"] <= data["start_date"]: return "Your return date must be after your departure date."
+    try:
+        start_date = date.fromisoformat(data["start_date"])
+        end_date = date.fromisoformat(data["end_date"])
+    except (TypeError, ValueError):
+        return "Enter valid departure and return dates."
+    if start_date < date.today(): return "Your departure date cannot be in the past."
+    if end_date <= start_date: return "Your return date must be after your departure date."
 
 @app.post("/api/auth/register")
 def register():
@@ -56,11 +62,11 @@ def trip_plan(user):
     data = request.get_json() or {}; err = payload_error(data)
     if err: return jsonify(error=err), 400
     data["travelers"] = int(data["travelers"]); data["budget"] = float(data["budget"])
-    data["days"] = (datetime.fromisoformat(data["end_date"]) - datetime.fromisoformat(data["start_date"])).days
+    data["days"] = (date.fromisoformat(data["end_date"]) - date.fromisoformat(data["start_date"])).days
     try: result = plan(data)
-    except (OllamaServiceError, ValueError, KeyError, TypeError) as exc:
-        app.logger.warning("Ollama trip planning failed: %s", exc.__cause__ or exc)
-        return jsonify(error="Unable to generate your local Ollama itinerary. Ensure Ollama is running and the selected model is installed."), 503
+    except (LLMServiceError, ValueError, KeyError, TypeError) as exc:
+        app.logger.warning("Trip planning failed: %s", exc.__cause__ or exc)
+        return jsonify(error=f"Unable to generate your itinerary: {exc}"), 503
     con = db(); cur = con.execute("INSERT INTO trips(user_id,destination,start_date,end_date,budget,total,plan,created_at) VALUES(?,?,?,?,?,?,?,?)", (user["id"], data["destination"], data["start_date"], data["end_date"], data["budget"], result["budget"]["total_cost"], json.dumps(result), datetime.now().isoformat())); con.commit(); con.close(); result["id"] = cur.lastrowid
     return jsonify(result)
 
