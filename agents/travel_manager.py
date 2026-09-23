@@ -56,6 +56,8 @@ def _normalise(data, request):
                     "estimated_cost": cost,
                 })
             data["activities"] = converted
+    if "activities" not in data and isinstance(data.get("days"), list):
+        data["activities"] = data["days"]
     if not required <= data.keys() or not isinstance(data["activities"], list) or len(data["activities"]) != request["days"]:
         raise ValueError("Travel Manager returned an incomplete response.")
     stay, budget = data["accommodation"], data["budget"]
@@ -83,13 +85,25 @@ def _normalise(data, request):
 def plan(request):
     caps = {"transport": round(request["budget"] * .20), "accommodation": round(request["budget"] * .25), "food": round(request["budget"] * .30), "activities": round(request["budget"] * .15), "misc": round(request["budget"] * .10)}
     attempts, all_sources, previous_total = [], [], None
+    last_format_error = None
     for attempt in range(1, 4):
-        revision = "" if previous_total is None else f"This is budget re-plan {attempt}. The previous plan totaled ₹{previous_total}, which exceeded the limit. Replace it with a genuinely cheaper plan that obeys every cap."
+        if last_format_error:
+            revision = f"Your previous response could not be displayed because {last_format_error}. Return every required field, exactly {request['days']} activity objects, and numeric INR costs."
+        elif previous_total is None:
+            revision = ""
+        else:
+            revision = f"This is budget re-plan {attempt}. The previous plan totaled ₹{previous_total}, which exceeded the limit. Replace it with a genuinely cheaper plan that obeys every cap."
         prompt = f'''You are the Travel Manager Agent coordinating Accommodation, Activity, Budget and Itinerary roles. Trip: {request['source']} to {request['destination']}, {request['start_date']} to {request['end_date']}, {request['days']} days, {request['travelers']} travelers, budget ₹{request['budget']}, style {request['travel_style']}, interests {', '.join(request['interests'])}. {revision}
 The ₹{request['budget']} budget is a non-negotiable hard limit. Use economical stays, public/shared transport and mostly free activities. Maximum INR allocations: transport ₹{caps['transport']}, accommodation ₹{caps['accommodation']}, food ₹{caps['food']}, activities ₹{caps['activities']}, misc ₹{caps['misc']}. Never claim live availability or quotes.
 Return exactly one JSON object with accommodation (name, location, rating, estimated_cost, reason), activities (exactly {request['days']} days with day, morning, afternoon, evening, estimated_cost), budget (transport, accommodation, food, activities, misc, recommendation), and itinerary (title, note). All amounts are INR estimates for the full group.'''
         data, sources = generate_json(prompt, PLAN_SCHEMA); all_sources.extend(sources)
-        stay, activities, budget, itinerary = _normalise(data, request)
+        try:
+            stay, activities, budget, itinerary = _normalise(data, request)
+        except (ValueError, TypeError) as exc:
+            last_format_error = str(exc)
+            if attempt < 3:
+                continue
+            raise ValueError("The itinerary service returned an incomplete plan after three attempts. Please try again.") from exc
         attempts.append({"attempt": attempt, "within_budget": budget["within_budget"], "total": budget["total_cost"]})
         if budget["within_budget"] or attempt == 3:
             return {"overview": request, "accommodation": stay, "budget": budget, "itinerary": {**itinerary, "days": activities}, "replanning": attempts, "budget_exceeded": not budget["within_budget"], "research": {"enabled": False, "summary": None, "sources": list({s["url"]: s for s in all_sources}.values())}}
