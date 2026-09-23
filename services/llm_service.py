@@ -57,6 +57,9 @@ def generate_json(prompt, schema=None):
             {"role": "user", "content": prompt},
         ],
         "temperature": 0.2,
+        # Longer trips need enough room for every daily activity object.
+        # This can be overridden on the server without changing code.
+        "max_tokens": int(os.getenv("LLM_MAX_TOKENS", "4096")),
         "response_format": {"type": "json_object"},
     }
 
