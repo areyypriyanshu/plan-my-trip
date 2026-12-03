@@ -1,9 +1,29 @@
-const form = document.querySelector('form');
-const isRegisterPage = form?.id === 'register-form';
-if (form) {
-  form.querySelector('button[type="submit"]').innerHTML = `${isRegisterPage ? 'Sign up' : 'Log in'} <b>→</b>`;
-  const alternate = document.querySelector('.auth form + p a');
-  if (alternate) alternate.textContent = isRegisterPage ? 'Log in' : 'Sign up';
-}
-form?.addEventListener('submit', async e => { e.preventDefault(); const message=document.querySelector('.form-message'); message.textContent=''; const isRegister=form.id==='register-form'; const body=Object.fromEntries(new FormData(form));
-  try { const res=await fetch(`/api/auth/${isRegister?'register':'login'}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const data=await res.json(); if(!res.ok) throw Error(data.error); if(isRegister){message.style.color='#d7e85d';message.textContent='Account created — redirecting to log in.';setTimeout(()=>location='/login.html',750)} else {localStorage.setItem('wayfinder_token',data.token);localStorage.setItem('wayfinder_name',data.name);location='/planner.html'} } catch(err){message.style.color='';message.textContent=err.message} });
+(() => {
+  const params = new URLSearchParams(location.search);
+  const wanted = params.get('return_to');
+  // Only a path on this site is followed, never another origin.
+  const returnTo = wanted && wanted.startsWith('/') && !wanted.startsWith('//') ? wanted : '/planner.html';
+  const message = document.querySelector('.form-message');
+  const mount = document.querySelector('#clerk-sign-in, #clerk-sign-up');
+  if (!mount) return;
+
+  const isSignUp = mount.id === 'clerk-sign-up';
+
+  (async () => {
+    try {
+      const clerk = await Wayfinder.load();
+      if (Wayfinder.signedIn(clerk)) { location.replace(returnTo); return; }
+
+      const options = isSignUp ? { signInUrl: '/login.html' } : { signUpUrl: '/register.html' };
+      if (isSignUp) clerk.mountSignUp(mount, options); else clerk.mountSignIn(mount, options);
+      mount.querySelector('.clerk-loading')?.remove();
+
+      // Clerk keeps the session after the person verifies; this is the point
+      // at which they have one, whatever route they took to get it.
+      clerk.addListener(({ session }) => { if (session) location.replace(returnTo); });
+    } catch (error) {
+      message.textContent = error.message;
+      message.style.color = '';
+    }
+  })();
+})();

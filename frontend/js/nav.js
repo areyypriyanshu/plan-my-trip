@@ -1,19 +1,24 @@
 (() => {
-  const token = localStorage.getItem('wayfinder_token');
-  document.querySelectorAll('a[href="/login.html"]').forEach(link => { link.textContent = 'Log in'; });
-  if (!token) return;
-  document.querySelectorAll('.nav-links').forEach(nav => {
-    const signIn = nav.querySelector('a[href="/login.html"]');
-    if (signIn) signIn.remove();
-    const user = document.createElement('span');
-    user.className = 'nav-user';
-    user.textContent = `Hi, ${localStorage.getItem('wayfinder_name') || 'traveler'}`;
-    const signOut = document.createElement('button');
-    signOut.className = 'nav-signout'; signOut.type = 'button'; signOut.textContent = 'Sign out';
-    signOut.addEventListener('click', () => {
-      localStorage.removeItem('wayfinder_token'); localStorage.removeItem('wayfinder_name');
-      sessionStorage.removeItem('trip_request'); location.assign('/');
+  const navs = [...document.querySelectorAll('.nav-links')];
+  if (!navs.length) return;
+
+  (async () => {
+    let clerk;
+    try { clerk = await Wayfinder.load(); } catch (error) { return; }  // the page still works without it
+
+    const user = clerk.user;
+    navs.forEach(nav => {
+      const signIn = nav.querySelector('a[href="/login.html"]');
+      if (!Wayfinder.signedIn(clerk) || !user) { if (signIn) signIn.textContent = 'Sign in'; return; }
+
+      if (signIn) signIn.remove();
+      const greeting = document.createElement('span');
+      greeting.className = 'nav-user';
+      greeting.textContent = `Hi, ${user.firstName || user.username || user.primaryEmailAddress?.emailAddress || 'traveler'}`;
+      const signOut = document.createElement('button');
+      signOut.className = 'nav-signout'; signOut.type = 'button'; signOut.textContent = 'Sign out';
+      signOut.addEventListener('click', () => Wayfinder.signOut());
+      nav.append(greeting, signOut);
     });
-    nav.append(user, signOut);
-  });
+  })();
 })();
