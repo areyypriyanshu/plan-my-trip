@@ -14,7 +14,13 @@
       const clerk = await Wayfinder.load();
       if (Wayfinder.signedIn(clerk)) { location.replace(returnTo); return; }
 
-      const options = isSignUp ? { signInUrl: '/login.html' } : { signUpUrl: '/register.html' };
+      const options = {
+        signInUrl: '/login.html',
+        signUpUrl: '/register.html',
+        // Clerk's own redirect wins over the dashboard default, so a person
+        // who was sent here from a page returns to it.
+        forceRedirectUrl: returnTo,
+      };
       if (isSignUp) clerk.mountSignUp(mount, options); else clerk.mountSignIn(mount, options);
       mount.querySelector('.clerk-loading')?.remove();
 
