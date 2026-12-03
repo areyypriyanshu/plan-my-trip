@@ -15,6 +15,20 @@ If you have already installed dependencies, run `pip install -r requirements.txt
 
 Open `http://127.0.0.1:5000`. The app uses SQLite for an easy local demo; `database/schema.sql` is included for the PRD's MySQL/XAMPP setup.
 
+## Sign-in with Clerk
+
+People sign in through [Clerk](https://clerk.com); the app no longer stores passwords or issues its own tokens. Create an application in the Clerk dashboard and put its two keys in `.env`:
+
+```env
+CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+CLERK_ALLOWED_ORIGINS=http://localhost:5000
+```
+
+The publishable key is public and reaches the browser through `GET /api/config`; the secret key stays on the server. Every API call carries a short-lived Clerk session token as `Authorization: Bearer …`, and the server verifies it against the instance's published keys — signature, issuer, expiry and the origin it was minted for — before a route runs. The first time a Clerk user appears, their name and email are read once from Clerk's Backend API and kept locally, and trips are owned by that local row.
+
+Email + password and Google are both offered on the sign-in pages. For deployment, including the Cloudflare tunnel that serves the public domain, see [DEPLOY.md](DEPLOY.md).
+
 ## AI API setup
 
 The app supports Groq and OpenRouter. Create a private `.env` file from the tracked example, then add your API key. Never place a key in frontend JavaScript or commit the `.env` file.

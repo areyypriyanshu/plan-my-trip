@@ -1,0 +1,31 @@
+services:
+  wayfinder:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/travel_planner.db
+    volumes:
+      - wayfinder-data:/data
+    ports:
+      - "5001:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # The tunnel is what puts planmytrip.dpdns.org in front of the app. Its
+  # public hostname is configured in the Cloudflare dashboard and points at
+  # http://wayfinder:5000, which this network resolves by service name.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - wayfinder
+
+volumes:
+  wayfinder-data:
