@@ -86,3 +86,58 @@ a named volume rather than part of the image.
   requires its own domain for Clerk (for example `clerk.planmytrip.dpdns.org`)
   and its own Google OAuth credentials, and Clerk does not move users between
   the two.
+
+## 5. Free hosting: Cloudflare Pages + Render (current plan)
+
+The home server is off, so the tunnel setup above no longer serves anything.
+The replacement splits the app: the static `frontend/` on Cloudflare Pages
+(never sleeps, loads instantly) and the Flask API as a free Render web
+service. The browser calls the API directly, not through Cloudflare, because
+a generation can take up to ~270 seconds and Cloudflare's proxy would cut a
+proxied request off long before that. `frontend/js/api-config.js` holds the
+API address for the public domain and Pages previews, and stays empty
+(same-origin) for local and Docker use.
+
+Deploy in this order, API first:
+
+0. **Merge first**: this setup lives on the `deploy/pages-render` branch.
+   Merge it to `main` and push before connecting anything, because both
+   platforms default to `main` and would otherwise deploy the old code.
+1. **Render**: dashboard → New → Blueprint → connect this repo, branch
+   `main`. `render.yaml` creates the free Docker service in Singapore with
+   health check `/api/health`. Enter the three secrets it asks for
+   (`GROQ_API_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`) from the
+   old `.env` or the Groq/Clerk dashboards. The Blueprint assumes Groq; if
+   the old `.env` used OpenRouter, change `LLM_PROVIDER` to `openrouter`
+   and add `OPENROUTER_API_KEY` in the service's environment instead.
+   Wait for the deploy, then open
+   `https://<service>.onrender.com/api/health` and check it returns
+   `{"status":"ok"}` (first hit after idle takes about a minute).
+2. **API domain**: Render service → Settings → Custom Domains → add
+   `api.planmytrip.dpdns.org`. In Cloudflare DNS for the domain, add the
+   CNAME Render shows, set to **DNS only** (grey cloud). If that subdomain
+   cannot be created, put the `onrender.com` address in
+   `frontend/js/api-config.js` instead and push.
+3. **Pages**: Cloudflare dashboard → Workers & Pages → Create → Pages →
+   connect this repo, production branch `main`, root directory left as the
+   repo root. Build command `exit 0` (there is no build; the dashboard may
+   reject a blank field); build output directory `frontend`.
+   Then Custom domains → add `planmytrip.dpdns.org`, deleting the old tunnel
+   DNS record for that name when Cloudflare asks about the conflict.
+4. **Check**: open the site, sign in, plan one trip end to end, and confirm
+   it appears under My trips. `CLERK_ALLOWED_ORIGINS` and
+   `CORS_ALLOWED_ORIGINS` in `render.yaml` already list the public origin;
+   to test on the temporary `*.pages.dev` address first, add that exact
+   origin to both variables in Render and remove it afterwards. The
+   permanent `*.pages.dev` address will not sign in unless its origin is
+   added the same way; the custom domain is the public address.
+
+Known free-tier behaviour, accepted for now:
+
+- Render sleeps after ~15 idle minutes. Every page pings `/api/health` on
+  load, so the wake-up overlaps with reading and filling the form.
+- Render's disk is ephemeral: saved trips and the daily-limit counters reset
+  whenever the service restarts or redeploys. Clerk accounts are unaffected.
+  Moving trips to a hosted database is the fix when history must persist.
+- `DAILY_PLAN_LIMIT` (default 5) caps plans per user per day so public
+  sign-up cannot drain the model quota.
