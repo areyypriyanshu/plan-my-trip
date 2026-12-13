@@ -10,11 +10,14 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: LLM_PROVIDER
-        value: groq
+        value: gemini
       - key: LLM_TIMEOUT
         value: "90"
-      - key: GROQ_MODEL
-        value: openai/gpt-oss-20b
+      # Flash-Lite, not Flash: the stronger free models allow only about
+      # 20 requests/day, Flash-Lite about 500. Verify on the AI Studio
+      # rate-limit page for the project that owns the key.
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
       - key: APP_URL
         value: https://planmytrip.dpdns.org
       - key: CLERK_ALLOWED_ORIGINS
@@ -28,7 +31,7 @@ services:
       - key: DATABASE_PATH
         value: /data/travel_planner.db
       # Entered by hand in the dashboard when the Blueprint is applied.
-      - key: GROQ_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
       - key: CLERK_PUBLISHABLE_KEY
         sync: false

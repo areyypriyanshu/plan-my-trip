@@ -106,11 +106,16 @@ Deploy in this order, API first:
 1. **Render**: dashboard → New → Blueprint → connect this repo, branch
    `main`. `render.yaml` creates the free Docker service in Singapore with
    health check `/api/health`. Enter the three secrets it asks for
-   (`GROQ_API_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`) from the
-   old `.env` or the Groq/Clerk dashboards. The Blueprint assumes Groq; if
-   the old `.env` used OpenRouter, change `LLM_PROVIDER` to `openrouter`
-   and add `OPENROUTER_API_KEY` in the service's environment instead.
-   Wait for the deploy, then open
+   (`GEMINI_API_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`). The
+   Gemini key is free from <https://aistudio.google.com/apikey> with no
+   card; after creating it, check the project's rate-limit page in AI
+   Studio and confirm `gemini-3.5-flash-lite` shows roughly 500
+   requests/day, since Google does not guarantee published figures. Note
+   the free tier's terms: Google may use submitted prompts to improve its
+   products, so only trip details (never names or emails) go in the
+   prompt. To fall back to the previous OpenRouter setup instead, change
+   `LLM_PROVIDER` to `openrouter` and add `OPENROUTER_API_KEY` in the
+   service's environment. Wait for the deploy, then open
    `https://<service>.onrender.com/api/health` and check it returns
    `{"status":"ok"}` (first hit after idle takes about a minute).
 2. **API domain**: Render service → Settings → Custom Domains → add

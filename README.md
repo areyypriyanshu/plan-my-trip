@@ -31,7 +31,7 @@ Email + password and Google are both offered on the sign-in pages. For deploymen
 
 ## AI API setup
 
-The app supports Groq and OpenRouter. Create a private `.env` file from the tracked example, then add your API key. Never place a key in frontend JavaScript or commit the `.env` file.
+The app supports Gemini, Groq and OpenRouter. Create a private `.env` file from the tracked example, then add your API key. Never place a key in frontend JavaScript or commit the `.env` file.
 
 ```powershell
 Copy-Item .env.example .env
@@ -42,7 +42,18 @@ On macOS or Linux, use `cp .env.example .env` instead.
 If a Groq request returns HTTP 403 / error 1010, use OpenRouter instead or resolve the access restriction in the Groq account; that response is an account/network access block, not an application-code error.
 
 ```env
-# Groq (recommended)
+# Gemini (free key from https://aistudio.google.com/apikey, no card)
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=paste-your-key-here
+GEMINI_MODEL=gemini-3.5-flash-lite
+LLM_TIMEOUT=90
+```
+
+Flash-Lite is the free Gemini model with a usable daily quota (about 500 requests/day); the stronger free Flash models allow only about 20/day. On the free tier Google may use submitted prompts to improve its products, so the prompt carries trip details only, never names or emails.
+
+Or use Groq:
+
+```env
 LLM_PROVIDER=groq
 GROQ_API_KEY=paste-your-key-here
 GROQ_MODEL=openai/gpt-oss-20b
