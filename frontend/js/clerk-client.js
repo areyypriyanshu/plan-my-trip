@@ -10,6 +10,36 @@
 
   let starting = null;
 
+  /* Empty when the API is same-origin; api-config.js sets the Render address
+     when this page is served statically from Cloudflare Pages. */
+  const apiBase = (window.WAYFINDER_API_BASE || '').replace(/\/$/, '');
+  const apiUrl = (path) => (path.startsWith('/api/') ? apiBase + path : path);
+
+  /* A free Render instance sleeps when idle and takes about a minute to
+     wake. Pinging health as soon as any page loads starts that wake-up while
+     the visitor reads or fills the form, instead of after they submit. */
+  if (apiBase) fetch(`${apiBase}/api/health`).catch(() => {});
+
+  /* While a sleeping free instance wakes, requests can fail or answer 503
+     for about a minute. Idempotent reads retry through that window instead
+     of showing a broken sign-in to the first visitor. The plan POST never
+     retries: if it reached the server, a retry would spend model quota and
+     a daily-limit slot twice. */
+  async function wakeFetch(input, options = {}) {
+    const deadline = Date.now() + 75000;
+    let delay = 2000;
+    for (;;) {
+      try {
+        const response = await fetch(input, options);
+        if (![502, 503, 504].includes(response.status) || Date.now() >= deadline) return response;
+      } catch (error) {
+        if (Date.now() >= deadline) throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      delay = Math.min(delay * 2, 10000);
+    }
+  }
+
   const appearance = {
     variables: {
       colorPrimary: '#16302b',
@@ -40,7 +70,7 @@
   async function start() {
     if (window.Clerk && window.Clerk.loaded) return window.Clerk;
 
-    const response = await fetch('/api/config');
+    const response = await wakeFetch(apiUrl('/api/config'));
     const config = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(config.error || 'Sign-in is not configured on this server.');
 
@@ -86,10 +116,12 @@
       location.assign(signInUrl());
       throw new Error('Please sign in to continue.');
     }
-    return fetch(input, {
+    const request = {
       ...options,
       headers: { ...(options.headers || {}), Authorization: `Bearer ${session}` },
-    });
+    };
+    const method = (options.method || 'GET').toUpperCase();
+    return method === 'GET' ? wakeFetch(apiUrl(input), request) : fetch(apiUrl(input), request);
   }
 
   /* For a page that only signed-in people should see. */

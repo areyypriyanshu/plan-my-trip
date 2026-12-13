@@ -5,6 +5,7 @@ services:
     env_file: .env
     environment:
       DATABASE_PATH: /data/travel_planner.db
+      WEB_CONCURRENCY: "2"
     volumes:
       - wayfinder-data:/data
     ports:
