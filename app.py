@@ -1,4 +1,4 @@
-import json, os, sqlite3
+import json, os, sqlite3, time
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 from flask import Flask, jsonify, redirect, request, send_from_directory
@@ -56,16 +56,39 @@ def bearer_token():
     header = request.headers.get("Authorization", "")
     return header[7:].strip() if header[:7].lower() == "bearer " else ""
 
+# Clerk profile retries are backed off per user so a broken secret key
+# cannot add latency or log spam to every authenticated request.
+_profile_retry_at = {}
+
 def user_for(clerk_user_id):
-    """The local row for a Clerk user, made the first time that user is seen."""
+    """The local row for a Clerk user, made the first time that user is seen.
+
+    The session token has already been verified by the time this runs, so the
+    profile read only supplies a name and email for greeting. If Clerk's
+    Backend API refuses or is unreachable, the account still opens with a
+    placeholder and the profile is retried on a later request while the
+    email is still empty, instead of blocking trip planning on it.
+    """
     con = db(); row = con.execute("SELECT * FROM users WHERE clerk_user_id=?", (clerk_user_id,)).fetchone(); con.close()
-    if row: return row
-    profile = fetch_profile(clerk_user_id)
-    con = db()
+    if row and row["email"]: return row
+    if row and time.monotonic() < _profile_retry_at.get(clerk_user_id, 0): return row
     try:
-        con.execute("INSERT INTO users(clerk_user_id,email,name,created_at) VALUES(?,?,?,?)", (clerk_user_id, profile["email"], profile["name"], datetime.now().isoformat())); con.commit()
-    except sqlite3.IntegrityError:
-        pass  # a parallel request created it first
+        profile = fetch_profile(clerk_user_id)
+        if not profile["email"]:
+            _profile_retry_at[clerk_user_id] = time.monotonic() + 300
+    except ClerkProfileError as exc:
+        app.logger.warning("Could not read the Clerk profile: %s", exc)
+        _profile_retry_at[clerk_user_id] = time.monotonic() + 300
+        if row: return row
+        profile = {"email": "", "name": "Traveler"}
+    con = db()
+    if row:
+        con.execute("UPDATE users SET email=?, name=? WHERE clerk_user_id=? AND (email='' OR email IS NULL)", (profile["email"], profile["name"], clerk_user_id)); con.commit()
+    else:
+        try:
+            con.execute("INSERT INTO users(clerk_user_id,email,name,created_at) VALUES(?,?,?,?)", (clerk_user_id, profile["email"], profile["name"], datetime.now().isoformat())); con.commit()
+        except sqlite3.IntegrityError:
+            pass  # a parallel request created it first
     row = con.execute("SELECT * FROM users WHERE clerk_user_id=?", (clerk_user_id,)).fetchone(); con.close(); return row
 
 def auth(fn):

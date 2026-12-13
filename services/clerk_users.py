@@ -8,6 +8,7 @@ every request.
 import json
 import os
 import ssl
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -25,13 +26,29 @@ def fetch_profile(clerk_user_id):
 
     request = Request(
         f"https://api.clerk.com/v1/users/{quote(clerk_user_id, safe='')}",
-        headers={"Authorization": f"Bearer {secret_key}", "Accept": "application/json"},
+        headers={"Authorization": f"Bearer {secret_key}", "Accept": "application/json",
+                 "User-Agent": "Wayfinder/1.0 (+https://planmytrip.dpdns.org)"},
     )
     try:
         with urlopen(
-            request, timeout=15, context=ssl.create_default_context(cafile=certifi.where())
+            request, timeout=5, context=ssl.create_default_context(cafile=certifi.where())
         ) as response:
             profile = json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        # Clerk answered and refused: wrong or mismatched secret key (401),
+        # unknown user in this instance (404), and so on. Keep the status and
+        # Clerk's own error code so the log says which, instead of hiding it
+        # behind a generic "could not reach".
+        detail = ""
+        try:
+            errors = json.loads(exc.read().decode("utf-8")).get("errors") or []
+            if errors:
+                detail = f" ({errors[0].get('code', 'unknown')}: {errors[0].get('message', '')})"
+        except (OSError, ValueError, AttributeError):
+            pass
+        raise ClerkProfileError(
+            f"Clerk refused the profile request with HTTP {exc.code}{detail}."
+        ) from exc
     except OSError as exc:
         raise ClerkProfileError("Could not reach Clerk to read the account.") from exc
     except ValueError as exc:
