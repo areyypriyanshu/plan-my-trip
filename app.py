@@ -163,7 +163,7 @@ def trip_plan(user):
             return jsonify(error="Today's trip plan limit has been reached. Please come back tomorrow."), 429
     try: result = plan(data)
     except (LLMServiceError, ValueError, KeyError, TypeError) as exc:
-        app.logger.warning("Trip planning failed: %s", exc.__cause__ or exc)
+        app.logger.warning("Trip planning failed: %s", exc)
         return jsonify(error=f"Unable to generate your itinerary: {exc}"), 503
     con = db(); cur = con.execute("INSERT INTO trips(user_id,destination,start_date,end_date,budget,total,plan,created_at) VALUES(?,?,?,?,?,?,?,?)", (user["id"], data["destination"], data["start_date"], data["end_date"], data["budget"], result["budget"]["total_cost"], json.dumps(result), datetime.now().isoformat())); con.commit(); con.close(); result["id"] = cur.lastrowid
     return jsonify(result)

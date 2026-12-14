@@ -111,15 +111,19 @@ def generate_json(prompt, schema=None):
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {settings['key']}",
+        "User-Agent": "Wayfinder/1.0 (+https://planmytrip.dpdns.org)",
         **settings["headers"],
     }
-    # Free tiers rate-limit by the minute, so a 429 when a few visitors
-    # generate at once is worth waiting out briefly instead of failing the
-    # plan. Bounded, so a hard quota wall still errors in reasonable time.
+    # Free tiers rate-limit by the minute (429) and the model itself
+    # sometimes answers 503 UNAVAILABLE under load. Both are worth waiting
+    # out briefly instead of failing the plan: two retries for a rate
+    # limit, one for a server error, and none once this call has already
+    # spent two minutes, so retries cannot push a plan past the server
+    # timeout or multiply quota use on a bad-overload day.
     body = None
-    for attempt, wait in enumerate((0, 5, 15)):
-        if wait:
-            time.sleep(wait)
+    started = time.monotonic()
+    retries = {429: [5, 15], 500: [10], 502: [10], 503: [10], 504: [10]}
+    while True:
         try:
             request = Request(
                 settings["url"],
@@ -134,10 +138,23 @@ def generate_json(prompt, schema=None):
                 body = json.loads(response.read().decode("utf-8"))
             break
         except HTTPError as exc:
-            if exc.code != 429 or attempt == 2:
-                raise LLMServiceError(
-                    f"{settings['name']} returned HTTP {exc.code}. Check the API key, selected model, and account quota."
-                ) from exc
+            waits = retries.get(exc.code) or []
+            if waits and time.monotonic() - started < 120:
+                time.sleep(waits.pop(0))
+                continue
+            detail = ""
+            try:
+                error = json.loads(exc.read().decode("utf-8")).get("error") or {}
+                if isinstance(error, dict) and error.get("message"):
+                    detail = f" {str(error['message'])[:200]}"
+                elif isinstance(error, str):
+                    detail = f" {error[:200]}"
+            except (OSError, ValueError, AttributeError):
+                pass
+            raise LLMServiceError(
+                f"{settings['name']} returned HTTP {exc.code}.{detail} "
+                "Check the API key, selected model, and account quota."
+            ) from exc
         except URLError as exc:
             raise LLMServiceError(
                 f"Could not reach {settings['name']}. Check your internet connection and try again."
