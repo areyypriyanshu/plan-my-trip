@@ -111,7 +111,7 @@ def generate_json(prompt, schema=None):
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {settings['key']}",
-        "User-Agent": "Wayfinder/1.0 (+https://planmytrip.dpdns.org)",
+        "User-Agent": "Routeen/1.0 (+https://planmytrip.dpdns.org)",
         **settings["headers"],
     }
     # Free tiers rate-limit by the minute (429) and the model itself

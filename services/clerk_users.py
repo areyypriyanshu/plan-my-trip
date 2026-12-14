@@ -27,7 +27,7 @@ def fetch_profile(clerk_user_id):
     request = Request(
         f"https://api.clerk.com/v1/users/{quote(clerk_user_id, safe='')}",
         headers={"Authorization": f"Bearer {secret_key}", "Accept": "application/json",
-                 "User-Agent": "Wayfinder/1.0 (+https://planmytrip.dpdns.org)"},
+                 "User-Agent": "Routeen/1.0 (+https://planmytrip.dpdns.org)"},
     )
     try:
         with urlopen(
