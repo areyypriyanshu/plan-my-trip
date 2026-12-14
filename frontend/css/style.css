@@ -158,3 +158,6 @@ h1,h2,h3,.brand{font-optical-sizing:auto}
   *,*:before,*:after{animation:none!important;transition:none!important}
   .reveal{opacity:1;transform:none}
 }
+.dest-track{display:flex;gap:28px;width:max-content;animation:drift 40s linear infinite}
+.destinations span{animation:none}
+.destinations:hover .dest-track{animation-play-state:paused}
