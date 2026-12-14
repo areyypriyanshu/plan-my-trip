@@ -17,6 +17,16 @@
       const options = {
         signInUrl: '/login.html',
         signUpUrl: '/register.html',
+        // Our card already carries the heading; Clerk's own header and card
+        // chrome would duplicate it and overflow on small screens.
+        appearance: {
+          elements: {
+            rootBox: { width: '100%' },
+            cardBox: { width: '100%', boxShadow: 'none' },
+            card: { width: '100%', boxShadow: 'none', border: 'none', padding: '0' },
+            header: { display: 'none' },
+          },
+        },
         // Clerk's own redirect wins over the dashboard default, so a person
         // who was sent here from a page returns to it.
         forceRedirectUrl: returnTo,
