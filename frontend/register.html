@@ -1,1 +1,45 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create account — Wayfinder</title><link rel="stylesheet" href="/css/style.css"></head><body class="auth-page"><a class="brand auth-brand" href="/">wayfinder<span>•</span></a><main class="auth"><div class="eyebrow">YOUR TRAVEL DESK</div><h1>Make room for<br><i>the good stuff.</i></h1><div id="clerk-sign-up" class="clerk-mount"><p class="clerk-loading">Loading secure sign-up…</p></div><p class="form-message"></p><p>Already have an account? <a href="/login.html">Sign in</a></p></main><script src="/js/api-config.js"></script><script src="/js/clerk-client.js"></script><script src="/js/auth.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create account — Wayfinder</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-page">
+<header class="auth-top">
+  <a class="brand" href="/">wayfinder<span>•</span></a>
+  <a class="auth-top-link" href="/planner.html">Plan a trip <span>→</span></a>
+</header>
+<main class="auth-shell">
+  <section class="auth-story" aria-label="Why create an account">
+    <div class="eyebrow">YOUR TRAVEL DESK</div>
+    <h1>Make room for<br><i>the good stuff.</i></h1>
+    <p class="auth-lead">One free account keeps every itinerary you generate, so a good plan never gets lost in a closed tab.</p>
+    <div class="auth-route" aria-hidden="true">
+      <div><small>FROM</small><strong>Delhi</strong></div>
+      <div class="route-line"><span>✦</span></div>
+      <div><small>TO</small><strong>Jaipur</strong></div>
+      <div class="auth-route-days">03<small>DAYS</small></div>
+    </div>
+    <ul class="auth-points">
+      <li><strong>Free, no card</strong><span>Create an account in under a minute with Google or email.</span></li>
+      <li><strong>Trips that stay saved</strong><span>Come back later and pick any plan up again.</span></li>
+      <li><strong>Honest numbers</strong><span>Every plan shows its budget breakdown and assumptions.</span></li>
+    </ul>
+  </section>
+  <section class="auth-card" aria-label="Create account form">
+    <div class="eyebrow">GET STARTED</div>
+    <h2>Create your account</h2>
+    <p class="auth-card-sub">Free forever for planning. You get 5 trip plans a day.</p>
+    <div id="clerk-sign-up" class="clerk-mount"><p class="clerk-loading">Loading secure sign-up…</p></div>
+    <p class="form-message"></p>
+    <p class="auth-switch">Already have an account? <a href="/login.html">Sign in</a></p>
+    <p class="auth-note">Estimates only. Wayfinder never books or charges anything.</p>
+  </section>
+</main>
+<script src="/js/api-config.js"></script>
+<script src="/js/clerk-client.js"></script>
+<script src="/js/auth.js"></script>
+</body>
+</html>

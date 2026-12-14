@@ -1,1 +1,45 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in — Wayfinder</title><link rel="stylesheet" href="/css/style.css"></head><body class="auth-page"><a class="brand auth-brand" href="/">wayfinder<span>•</span></a><main class="auth"><div class="eyebrow">WELCOME BACK</div><h1>Pick up where<br><i>you left off.</i></h1><div id="clerk-sign-in" class="clerk-mount"><p class="clerk-loading">Loading secure sign-in…</p></div><p class="form-message"></p><p>New to Wayfinder? <a href="/register.html">Create an account</a></p></main><script src="/js/api-config.js"></script><script src="/js/clerk-client.js"></script><script src="/js/auth.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in — Wayfinder</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-page">
+<header class="auth-top">
+  <a class="brand" href="/">wayfinder<span>•</span></a>
+  <a class="auth-top-link" href="/planner.html">Plan a trip <span>→</span></a>
+</header>
+<main class="auth-shell">
+  <section class="auth-story" aria-label="Why sign in">
+    <div class="eyebrow">WELCOME BACK</div>
+    <h1>Pick up where<br><i>you left off.</i></h1>
+    <p class="auth-lead">Your saved trips, budgets and half-finished plans are waiting exactly where you left them.</p>
+    <div class="auth-route" aria-hidden="true">
+      <div><small>FROM</small><strong>Mumbai</strong></div>
+      <div class="route-line"><span>✦</span></div>
+      <div><small>TO</small><strong>Goa</strong></div>
+      <div class="auth-route-days">04<small>DAYS</small></div>
+    </div>
+    <ul class="auth-points">
+      <li><strong>Saved trips</strong><span>Reopen any itinerary from My trips, anytime.</span></li>
+      <li><strong>Budget-aware plans</strong><span>Stays, days and spending checked against your limit.</span></li>
+      <li><strong>5 plans a day</strong><span>Enough to compare routes, dates and budgets properly.</span></li>
+    </ul>
+  </section>
+  <section class="auth-card" aria-label="Sign in form">
+    <div class="eyebrow">SECURE SIGN-IN</div>
+    <h2>Sign in to Wayfinder</h2>
+    <p class="auth-card-sub">Use Google or your email. No password to remember if you choose Google.</p>
+    <div id="clerk-sign-in" class="clerk-mount"><p class="clerk-loading">Loading secure sign-in…</p></div>
+    <p class="form-message"></p>
+    <p class="auth-switch">New to Wayfinder? <a href="/register.html">Create an account</a></p>
+    <p class="auth-note">Estimates only. Wayfinder never books or charges anything.</p>
+  </section>
+</main>
+<script src="/js/api-config.js"></script>
+<script src="/js/clerk-client.js"></script>
+<script src="/js/auth.js"></script>
+</body>
+</html>
