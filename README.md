@@ -1,78 +1,100 @@
-# Wayfinder — AI Travel Planner
+# Routeen — Your route, thoughtfully planned
 
-A final-year Agentic AI project built with Flask and vanilla HTML, CSS and JavaScript.
+An AI travel planner that turns a destination, dates, travellers and a budget into a day-by-day itinerary with a recommended base, paced days and an honest budget check.
+
+**Live:** [planmytrip.dpdns.org](https://planmytrip.dpdns.org) · free to use, 5 plans a day, nothing is booked or charged.
+
+![Routeen landing page with Indian halftone artwork of the Varanasi ghats](frontend/images/hero.webp)
+
+## What it does
+
+- **Trip brief in, itinerary out.** Source, destination, dates, travellers, budget, travel style and interests become a structured plan: where to stay, what each day holds (morning / afternoon / evening), and what it should cost.
+- **Budget-aware, with re-planning.** A dedicated budget step totals the plan against your limit and can trigger leaner passes (up to three) when the numbers drift.
+- **Saved trips.** Plans are stored against your account and reopen anytime from *My trips*.
+- **Estimates only.** Routeen never books, charges or stores payment details.
+
+## How it works
+
+```
+Travel Manager → Accommodation → Activity → Budget → (re-plan if needed) → Itinerary
+```
+
+Each agent is independently implemented in `agents/`. The Travel Manager coordinates them, checks the budget, and only returns safe status labels to the UI, so a flaky model response never leaks raw errors or half-finished plans. Generation is one to three sequential model calls, so a plan usually lands in under a minute.
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Frontend | Vanilla HTML, CSS and JavaScript, no build step. Fraunces + Manrope type, Indian halftone artwork |
+| Backend | Python 3.12, Flask, Gunicorn (gthread) |
+| Auth | [Clerk](https://clerk.com) hosted sign-in (email + Google), server-side JWT verification |
+| Model | Gemini `gemini-3.5-flash-lite` by default; Groq and OpenRouter supported |
+| Storage | SQLite (users, trips, daily plan attempts) |
+| Hosting | Cloudflare Pages (frontend) + Render free tier (API), both from this repo |
+
+## Architecture notes
+
+- The frontend is static and calls the API cross-origin. It pings `/api/health` on page load so a sleeping free-tier API wakes while the visitor fills in the form, and idempotent reads retry through the wake-up window. The plan POST never auto-retries, so quota is never spent twice.
+- Every API call carries a short-lived Clerk session token as `Authorization: Bearer …`. The server verifies signature (RS256 against Clerk's published keys), issuer, expiry and the origin the token was minted for before any route runs. No passwords are stored locally.
+- Sign-up is public and every plan spends model quota, so attempts are capped atomically: 5 per user per day and 50 across all users (IST day boundary), counted before the model call.
+- Transient model failures are retried in a bounded way: rate limits twice, server errors (5xx) once, never after a call has already spent two minutes.
+- Model output is treated as untrusted: everything rendered into the page is escaped, inputs are size- and range-capped, and security headers (frame denial, nosniff, CSP report-only) ship with both the static site and the API.
+- Saved trips live in SQLite on the API host. On free hosting that disk is ephemeral, so history resets on redeploy; Clerk accounts themselves persist.
 
 ## Run locally
 
-```powershell
+```bash
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+cp .env.example .env             # then fill in the keys below
 python app.py
 ```
 
-If you have already installed dependencies, run `pip install -r requirements.txt` once more after this update so Python can verify secure API connections.
+Open `http://127.0.0.1:5000`. Locally Flask serves the frontend and API same-origin, so no CORS setup is needed.
 
-Open `http://127.0.0.1:5000`. The app uses SQLite for an easy local demo; `database/schema.sql` is included for the PRD's MySQL/XAMPP setup.
+## Configuration
 
-## Sign-in with Clerk
-
-People sign in through [Clerk](https://clerk.com); the app no longer stores passwords or issues its own tokens. Create an application in the Clerk dashboard and put its two keys in `.env`:
+All secrets live in `.env` (never committed) or the host's environment settings. No key is ever written into frontend code; the browser only receives Clerk's publishable key, which is public by design, via `GET /api/config`.
 
 ```env
-CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
-CLERK_ALLOWED_ORIGINS=http://localhost:5000
-```
-
-The publishable key is public and reaches the browser through `GET /api/config`; the secret key stays on the server. Every API call carries a short-lived Clerk session token as `Authorization: Bearer …`, and the server verifies it against the instance's published keys — signature, issuer, expiry and the origin it was minted for — before a route runs. The first time a Clerk user appears, their name and email are read once from Clerk's Backend API and kept locally, and trips are owned by that local row.
-
-Email + password and Google are both offered on the sign-in pages. For deployment, including the Cloudflare tunnel that serves the public domain, see [DEPLOY.md](DEPLOY.md).
-
-## AI API setup
-
-The app supports Gemini, Groq and OpenRouter. Create a private `.env` file from the tracked example, then add your API key. Never place a key in frontend JavaScript or commit the `.env` file.
-
-```powershell
-Copy-Item .env.example .env
-```
-
-On macOS or Linux, use `cp .env.example .env` instead.
-
-If a Groq request returns HTTP 403 / error 1010, use OpenRouter instead or resolve the access restriction in the Groq account; that response is an account/network access block, not an application-code error.
-
-```env
-# Gemini (free key from https://aistudio.google.com/apikey, no card)
+# Model provider: gemini (default), groq or openrouter
 LLM_PROVIDER=gemini
-GEMINI_API_KEY=paste-your-key-here
+GEMINI_API_KEY=            # free key from https://aistudio.google.com/apikey, no card
 GEMINI_MODEL=gemini-3.5-flash-lite
 LLM_TIMEOUT=90
+
+# Clerk sign-in (create an app at https://dashboard.clerk.com)
+CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+CLERK_ALLOWED_ORIGINS=http://localhost:5000,http://127.0.0.1:5000
+
+# Abuse caps (0 turns a cap off)
+DAILY_PLAN_LIMIT=5
+GLOBAL_DAILY_PLAN_LIMIT=50
 ```
 
-Flash-Lite is the free Gemini model with a usable daily quota (about 500 requests/day); the stronger free Flash models allow only about 20/day. On the free tier Google may use submitted prompts to improve its products, so the prompt carries trip details only, never names or emails.
+Flash-Lite is the free Gemini model with a usable daily quota (about 500 requests/day); the stronger free Flash models allow only about 20/day, and one plan can spend up to three calls. On Google's free tier, submitted prompts may be used to improve its products, so the prompt carries trip details only, never names or emails.
 
-Or use Groq:
+Groq and OpenRouter work by setting `LLM_PROVIDER` plus their key/model pairs from `.env.example`.
 
-```env
-LLM_PROVIDER=groq
-GROQ_API_KEY=paste-your-key-here
-GROQ_MODEL=openai/gpt-oss-20b
-LLM_TIMEOUT=90
+## Deployment
+
+Production runs free with no home server: Cloudflare Pages serves `frontend/`, Render runs the Flask API from `render.yaml` (Docker, Singapore, health check on `/api/health`), and the two meet at `planmytrip.dpdns.org` and `api.planmytrip.dpdns.org`. The full runbook, including the older Cloudflare-tunnel setup, is in [DEPLOY.md](DEPLOY.md).
+
+## Project layout
+
+```
+app.py                  Flask API: auth gate, rate caps, trip CRUD
+agents/                 Travel Manager + Accommodation / Activity / Budget / Itinerary agents
+services/               Clerk JWT verification, Clerk profile reads, LLM provider layer
+frontend/               Static site: landing, planner, results, history, auth pages
+render.yaml             Render Blueprint for the API
+DEPLOY.md               Deployment runbook
 ```
 
-Or use OpenRouter:
+## Credits
 
-```env
-LLM_PROVIDER=openrouter
-OPENROUTER_API_KEY=paste-your-key-here
-OPENROUTER_MODEL=openai/gpt-4o-mini
-LLM_TIMEOUT=90
-```
+Halftone artwork from Dev Sethi's [20 Indian halftone backgrounds](https://x.com/imsethidev/status/2127660017847590983), shared for use in projects.
 
-The Travel Manager uses one cloud-model request and returns distinct Accommodation, Activity, Budget, and Itinerary outputs. Prices and recommendations remain estimates unless a live research feature is added.
-
-## Agentic pipeline
-
-`Travel Manager → Accommodation → Activity → Budget → (re-plan if needed) → Itinerary`
-
-Each agent is independently implemented in `agents/`. The coordinator runs at most three planning attempts and returns only safe status labels to the UI.
+Built by [Priyanshu Mandal](https://areyypriyanshu.runs-on.dev) as a final-year agentic AI project.

@@ -1,4 +1,4 @@
-# Deploying Wayfinder
+# Deploying Routeen
 
 The app runs as two containers on the instabox sandbox: `wayfinder` (gunicorn
 serving Flask and the frontend) and `tunnel` (cloudflared, which gives it
