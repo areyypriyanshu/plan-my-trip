@@ -161,3 +161,11 @@ h1,h2,h3,.brand{font-optical-sizing:auto}
 .dest-track{display:flex;gap:28px;width:max-content;animation:drift 40s linear infinite}
 .destinations span{animation:none}
 .destinations:hover .dest-track{animation-play-state:paused}
+
+/* Auth pages: halftone artwork under a deep ink wash. */
+.auth-login{background:linear-gradient(90deg,rgba(13,32,28,.94) 0%,rgba(13,32,28,.88) 46%,rgba(13,32,28,.55) 100%),url('/images/auth-login.webp') center/cover no-repeat fixed,var(--ink)}
+.auth-register{background:linear-gradient(90deg,rgba(13,32,28,.94) 0%,rgba(13,32,28,.88) 46%,rgba(13,32,28,.55) 100%),url('/images/auth-register.webp') center/cover no-repeat fixed,var(--ink)}
+.auth-card{box-shadow:0 30px 70px rgba(0,0,0,.35)}
+@media(max-width:900px){
+  .auth-login,.auth-register{background-attachment:scroll}
+}
