@@ -119,3 +119,18 @@
 h1,h2,h3,.brand{font-optical-sizing:auto}
 .hero-copy h1,.landing-cta h2{font-weight:500;letter-spacing:-2px}
 .lead,.sample-copy p{font-weight:500}
+
+/* Landing nav: frosted pill, refined buttons. */
+.landing-hero nav{max-width:1240px}
+.landing-hero .nav-links{gap:6px;background:rgba(255,253,248,.72);backdrop-filter:blur(12px);border:1px solid rgba(22,48,43,.12);border-radius:99px;padding:6px;box-shadow:0 10px 30px rgba(22,48,43,.10)}
+.landing-hero .nav-links>a{padding:9px 14px;border-radius:99px;transition:.2s}
+.landing-hero .nav-links>a:not(.button):hover{background:rgba(22,48,43,.07)}
+.landing-hero .nav-links .button{padding:10px 18px;gap:8px}
+.landing-hero .nav-links .button.ghost{border-color:rgba(22,48,43,.35);background:rgba(255,253,248,.55)}
+.landing-hero .nav-links .button.ghost:hover{background:var(--paper);transform:none}
+.landing-hero .nav-links .button:not(.ghost):hover{transform:none;background:#25473e}
+@media(max-width:720px){
+  .landing-hero .nav-links{padding:4px}
+  .landing-hero .nav-links .button{padding:9px 14px}
+  .landing-hero .nav-links .button.ghost{display:none}
+}
