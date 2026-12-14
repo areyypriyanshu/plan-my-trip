@@ -60,3 +60,57 @@
   .auth-card h2{font-size:30px}
   .auth-card .clerk-mount{min-height:0;margin-top:18px}
 }
+
+/* Landing: halftone hero, sample plan, journey CTA. */
+.landing-hero{position:relative;min-height:92vh;background:linear-gradient(90deg,rgba(246,242,233,.96) 0%,rgba(246,242,233,.88) 42%,rgba(246,242,233,.18) 72%,rgba(246,242,233,0) 100%),url('/images/hero.webp') center/cover no-repeat}
+.landing-hero nav{position:relative;z-index:2}
+.hero-copy{position:relative;z-index:2;max-width:1200px;margin:auto;padding:9vh 28px 150px}
+.hero-copy h1{font-size:clamp(56px,7.5vw,96px)}
+.hero-stats{list-style:none;display:flex;gap:38px;padding:26px 0 0;margin:34px 0 0;border-top:1px solid rgba(22,48,43,.18);max-width:520px}
+.hero-stats li{display:flex;flex-direction:column}
+.hero-stats strong{font:600 30px 'Playfair Display';color:var(--ink)}
+.hero-stats span{font:11px 'DM Mono';letter-spacing:.6px;color:var(--muted);margin-top:3px}
+.hero-route{right:6%;bottom:56px;z-index:2}
+.destinations{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:center;padding:20px 28px;border-bottom:1px solid var(--line);font:12px 'DM Mono';letter-spacing:.8px;color:var(--muted)}
+.sample{max-width:1200px;margin:30px auto 90px;padding:0 28px;display:grid;grid-template-columns:.9fr 1.1fr;gap:80px;align-items:center}
+.sample-copy h2{font:500 46px/1.05 'Playfair Display';letter-spacing:-1.5px;margin:14px 0}
+.sample-copy p{color:var(--muted);line-height:1.6;max-width:420px}
+.sample-points{list-style:none;padding:0;margin:26px 0 32px;display:grid;gap:12px;font-size:15px}
+.sample-points li{padding-left:26px;position:relative}
+.sample-points li:before{content:'✦';position:absolute;left:0;color:var(--orange)}
+.sample-card{background:var(--paper);border:1px solid var(--line);padding:32px;box-shadow:0 24px 55px rgba(22,48,43,.12)}
+.sample-head{display:flex;justify-content:space-between;align-items:start;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.sample-head small{display:block;font:10px 'DM Mono';letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+.sample-head strong{font:600 26px 'Playfair Display'}
+.sample-total{font:600 26px 'Playfair Display';color:var(--orange)}
+.sample-day{display:grid;grid-template-columns:74px 1fr auto;gap:16px;align-items:center;padding:17px 0;border-bottom:1px solid #ebe7dd}
+.sample-day>span{font:11px 'DM Mono';color:var(--orange)}
+.sample-day strong{display:block;font-size:15px}
+.sample-day small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.45}
+.sample-day em{font-style:normal;font-size:13px;color:var(--muted)}
+.sample-budget{display:flex;align-items:center;gap:16px;padding-top:20px;font-size:12.5px;color:var(--muted)}
+.sample-budget .bar{flex:1;margin:0}
+.landing-cta{position:relative;text-align:center;color:#fff8ec;padding:120px 28px;background:linear-gradient(rgba(60,24,10,.42),rgba(60,24,10,.55)),url('/images/journey.webp') center/cover no-repeat}
+.landing-cta .eyebrow{color:#ffd9a8}
+.landing-cta h2{font:600 clamp(44px,6vw,76px)/1 'Playfair Display';letter-spacing:-2.5px;margin:16px 0 18px}
+.landing-cta h2 i{color:#ffb37a}
+.landing-cta p{font-size:17px;color:#ffe9d2;margin:0 auto 34px;max-width:460px;line-height:1.55}
+.cta-light{background:var(--cream);color:var(--ink)}
+.cta-light:hover{background:#fff}
+@media(max-width:900px){
+  .landing-hero{min-height:auto;background:linear-gradient(180deg,rgba(246,242,233,.97) 0%,rgba(246,242,233,.92) 55%,rgba(246,242,233,.55) 100%),url('/images/hero.webp') center/cover no-repeat}
+  .hero-copy{padding:56px 22px 40px}
+  .hero-route{position:relative;right:auto;bottom:auto;margin:0 22px 44px;width:auto}
+  .sample{grid-template-columns:1fr;gap:40px;margin-bottom:64px}
+}
+@media(max-width:560px){
+  .hero-copy h1{font-size:50px}
+  .hero-stats{gap:24px}
+  .hero-stats strong{font-size:24px}
+  .destinations{gap:8px 18px;font-size:11px}
+  .sample{padding:0 18px}
+  .sample-card{padding:24px 20px}
+  .sample-day{grid-template-columns:58px 1fr;gap:10px}
+  .sample-day em{display:none}
+  .landing-cta{padding:84px 22px}
+}
