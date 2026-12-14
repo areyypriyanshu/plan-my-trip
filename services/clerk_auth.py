@@ -96,6 +96,11 @@ def _ssl_context():
 _lock = threading.Lock()
 _keys_by_host = {}
 _fetched_at_by_host = {}
+_refresh_attempt_at_by_host = {}
+
+#: An unknown key id may force one fresh fetch, but at most this often, so a
+#: flood of junk tokens cannot amplify into Clerk or stall real sign-ins.
+JWKS_REFRESH_MIN_INTERVAL_SECONDS = 60
 
 
 def _fetch_keys(host):
@@ -132,17 +137,24 @@ def _signing_keys(host, refresh=False):
     now = time.monotonic()
     with _lock:
         cached = _keys_by_host.get(host)
-        if cached and not refresh and now - _fetched_at_by_host.get(host, 0) < JWKS_LIFETIME_SECONDS:
+        fresh = now - _fetched_at_by_host.get(host, 0) < JWKS_LIFETIME_SECONDS
+        if cached and not refresh and fresh:
             return cached
-        try:
-            keys = _fetch_keys(host)
-        except (OSError, ValueError) as exc:
-            if cached:
-                return cached
-            raise ClerkAuthError("Could not reach Clerk to check your session.") from exc
+        if cached and refresh and now - _refresh_attempt_at_by_host.get(host, 0) < JWKS_REFRESH_MIN_INTERVAL_SECONDS:
+            return cached
+        _refresh_attempt_at_by_host[host] = now
+    # Fetch outside the lock so a slow Clerk response cannot serialise every
+    # other sign-in behind it.
+    try:
+        keys = _fetch_keys(host)
+    except (OSError, ValueError) as exc:
+        if cached:
+            return cached
+        raise ClerkAuthError("Could not reach Clerk to check your session.") from exc
+    with _lock:
         _keys_by_host[host] = keys
-        _fetched_at_by_host[host] = now
-        return keys
+        _fetched_at_by_host[host] = time.monotonic()
+    return keys
 
 
 def _signing_key(host, kid):
@@ -164,7 +176,7 @@ def verify_token(token):
 
     try:
         header = jwt.get_unverified_header(token)
-    except jwt.InvalidTokenError as exc:
+    except (jwt.InvalidTokenError, RecursionError, ValueError) as exc:
         raise ClerkAuthError("Your session token could not be read. Please sign in again.") from exc
     if header.get("alg") not in ALLOWED_ALGORITHMS:
         raise ClerkAuthError("Your session token is not signed the way this app expects.")
@@ -189,6 +201,6 @@ def verify_token(token):
 
     # `azp` records the site that asked Clerk for the token. Checking it keeps
     # a token minted for another application on the same instance out.
-    if settings.allowed_origins and claims.get("azp") not in settings.allowed_origins:
+    if claims.get("azp") and claims.get("azp") not in settings.allowed_origins:
         raise ClerkAuthError("That session was signed in on another site. Please sign in here.")
     return claims

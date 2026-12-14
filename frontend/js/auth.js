@@ -1,8 +1,16 @@
 (() => {
   const params = new URLSearchParams(location.search);
   const wanted = params.get('return_to');
-  // Only a path on this site is followed, never another origin.
-  const returnTo = wanted && wanted.startsWith('/') && !wanted.startsWith('//') ? wanted : '/planner.html';
+  // Only a path on this site is followed, never another origin. Parsing
+  // against our own origin also defeats backslash tricks like /\evil.com,
+  // which browsers normalise into a different host.
+  const returnTo = (() => {
+    try {
+      if (!wanted) return '/planner.html';
+      const url = new URL(wanted, location.origin);
+      return url.origin === location.origin ? url.pathname + url.search : '/planner.html';
+    } catch (_) { return '/planner.html'; }
+  })();
   const message = document.querySelector('.form-message');
   const mount = document.querySelector('#clerk-sign-in, #clerk-sign-up');
   if (!mount) return;

@@ -13,7 +13,11 @@
   /* Empty when the API is same-origin; api-config.js sets the Render address
      when this page is served statically from Cloudflare Pages. */
   const apiBase = (window.WAYFINDER_API_BASE || '').replace(/\/$/, '');
-  const apiUrl = (path) => (path.startsWith('/api/') ? apiBase + path : path);
+  const apiUrl = (path) => {
+    // The session token must only ever travel to our own API.
+    if (!String(path).startsWith('/api/')) throw new Error('Refusing to send the session token outside the API.');
+    return apiBase + path;
+  };
 
   /* A free Render instance sleeps when idle and takes about a minute to
      wake. Pinging health as soon as any page loads starts that wake-up while
@@ -49,7 +53,7 @@
       colorInputBackground: '#fffdf8',
       colorInputText: '#16302b',
       colorDanger: '#bd4024',
-      fontFamily: "'DM Sans', sans-serif",
+      fontFamily: "'Manrope', sans-serif",
       borderRadius: '2px',
     },
   };
@@ -74,7 +78,11 @@
     const config = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(config.error || 'Sign-in is not configured on this server.');
 
-    const host = config.clerk_frontend_api;
+    const host = String(config.clerk_frontend_api || '');
+    // Only ever load sign-in code from a Clerk host, whatever the API says.
+    if (!/^[a-z0-9-]+\.clerk\.accounts\.dev$/i.test(host) && !/^clerk\.[a-z0-9.-]+$/i.test(host)) {
+      throw new Error('Sign-in is not configured correctly on this server.');
+    }
     await addScript(`https://${host}/npm/@clerk/ui@1/dist/ui.browser.js`);
     await addScript(`https://${host}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, {
       'data-clerk-publishable-key': config.clerk_publishable_key,

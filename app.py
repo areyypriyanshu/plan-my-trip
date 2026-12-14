@@ -1,4 +1,4 @@
-import json, os, sqlite3, time
+import json, math, os, sqlite3, time
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 from flask import Flask, jsonify, redirect, request, send_from_directory
@@ -11,6 +11,16 @@ from services.llm_service import LLMServiceError
 
 load_dotenv()
 app = Flask(__name__, static_folder="frontend", static_url_path="")
+# A trip brief is a few hundred bytes; anything far larger is abuse, and
+# capping it keeps a single request from spending huge model input tokens.
+app.config["MAX_CONTENT_LENGTH"] = 16_384
+
+@app.after_request
+def security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
 
 # The frontend may be served from another origin (Cloudflare Pages) while this
 # API runs on Render. Bearer tokens are used, never cookies, so no credentialed
@@ -105,10 +115,26 @@ def auth(fn):
         return fn(user, *args, **kwargs)
     return wrapped
 
+TRAVEL_STYLES = {"Budget", "Balanced", "Luxury"}
+INTERESTS = {"Nature", "Adventure", "Beaches", "Historical", "Food", "Shopping", "Culture"}
+
 def payload_error(data):
+    if not isinstance(data, dict): return "Please complete every trip detail."
     needed = ["source", "destination", "start_date", "end_date", "travelers", "budget", "interests", "travel_style"]
     if any(not data.get(x) for x in needed): return "Please complete every trip detail."
-    if int(data["travelers"]) < 1 or float(data["budget"]) <= 0: return "Travelers and budget must be greater than zero."
+    for field in ("source", "destination"):
+        if not isinstance(data[field], str) or len(data[field].strip()) > 100:
+            return "Please keep place names under 100 characters."
+    try:
+        travelers = int(data["travelers"]); budget = float(data["budget"])
+    except (TypeError, ValueError):
+        return "Travelers and budget must be numbers."
+    if not math.isfinite(budget) or travelers < 1 or travelers > 50 or budget <= 0 or budget > 10_000_000:
+        return "Travelers and budget must be sensible numbers."
+    if data["travel_style"] not in TRAVEL_STYLES: return "Choose a travel style."
+    if (not isinstance(data["interests"], list) or len(data["interests"]) > len(INTERESTS)
+            or any(i not in INTERESTS for i in data["interests"])):
+        return "Choose interests from the list."
     try:
         start_date = date.fromisoformat(data["start_date"])
         end_date = date.fromisoformat(data["end_date"])
@@ -116,6 +142,7 @@ def payload_error(data):
         return "Enter valid departure and return dates."
     if start_date < date.today(): return "Your departure date cannot be in the past."
     if end_date <= start_date: return "Your return date must be after your departure date."
+    if (end_date - start_date).days > 30: return "Trips are capped at 30 days for now."
 
 @app.get("/api/health")
 def health():
@@ -127,7 +154,9 @@ def health():
 @app.get("/api/config")
 def public_config():
     try: settings = clerk_settings()
-    except ClerkAuthError as exc: return jsonify(error=str(exc)), 500
+    except ClerkAuthError as exc:
+        app.logger.warning("Sign-in configuration error: %s", exc)
+        return jsonify(error="Sign-in is not configured on this server."), 500
     return jsonify(clerk_publishable_key=settings.publishable_key, clerk_frontend_api=settings.frontend_api_host)
 
 @app.get("/api/auth/me")
@@ -163,8 +192,10 @@ def trip_plan(user):
             return jsonify(error="Today's trip plan limit has been reached. Please come back tomorrow."), 429
     try: result = plan(data)
     except (LLMServiceError, ValueError, KeyError, TypeError) as exc:
+        # Detail (including the provider's own message) stays in the log;
+        # the visitor gets a plain, honest sentence.
         app.logger.warning("Trip planning failed: %s", exc)
-        return jsonify(error=f"Unable to generate your itinerary: {exc}"), 503
+        return jsonify(error="The planner is busy right now. Please try again in a minute."), 503
     con = db(); cur = con.execute("INSERT INTO trips(user_id,destination,start_date,end_date,budget,total,plan,created_at) VALUES(?,?,?,?,?,?,?,?)", (user["id"], data["destination"], data["start_date"], data["end_date"], data["budget"], result["budget"]["total_cost"], json.dumps(result), datetime.now().isoformat())); con.commit(); con.close(); result["id"] = cur.lastrowid
     return jsonify(result)
 
