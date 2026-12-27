@@ -193,3 +193,19 @@ h1,h2,h3,.brand{font-optical-sizing:auto}
 .planner-page{background-repeat:no-repeat;background-attachment:fixed}
 .notice{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--orange);padding:28px 32px;box-shadow:0 18px 45px rgba(22,48,43,.10);max-width:760px;margin:60px auto;line-height:1.6}
 .notice a{color:var(--orange);font-weight:700}
+
+/* Mobile landing polish: readable stats, unclipped route card, Sign in back. */
+@media(max-width:720px){
+  .landing-hero{background:linear-gradient(180deg,rgba(246,242,233,.98) 0%,rgba(246,242,233,.94) 52%,rgba(246,242,233,.72) 100%),url('/images/hero.webp') 68% center/cover no-repeat}
+  .landing-hero nav{padding:0 18px}
+  .landing-hero .nav-links .button.ghost{display:inline-flex;border:0;background:transparent;padding:9px 8px}
+  .hero-copy{padding:36px 20px 28px}
+  .hero-copy h1{font-size:54px}
+  .hero-copy .lead{font-size:16px}
+  .hero-actions{gap:18px;flex-wrap:wrap}
+  .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:none;margin-top:28px;padding:16px 18px;background:rgba(255,253,248,.85);backdrop-filter:blur(8px);border:1px solid rgba(22,48,43,.12)}
+  .hero-stats strong{font-size:25px}
+  .hero-stats span{font-size:10px;line-height:1.5}
+  .hero-route{left:auto;right:auto;width:auto;margin:0 18px 36px;padding:18px 20px}
+  .hero-route .route-line{flex:1;width:auto;min-width:36px}
+}
