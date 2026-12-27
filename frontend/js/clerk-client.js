@@ -152,5 +152,11 @@
     location.assign('/');
   }
 
-  window.Wayfinder = { load, authFetch, requireSession, currentUser, signOut, signedIn, appearance };
+  /* Shared rendering helpers, defined once for every page. Model and user
+     text is untrusted, so anything interpolated into HTML goes through
+     escapeHtml first. */
+  const escapeHtml = (v) => String(v).replace(/[&<>'"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
+  const money = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+
+  window.Wayfinder = { load, authFetch, requireSession, currentUser, signOut, signedIn, appearance, escapeHtml, money };
 })();

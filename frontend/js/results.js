@@ -1,4 +1,5 @@
-const root=document.querySelector('#results'),params=new URLSearchParams(location.search),tripId=Number(params.get('trip')),requestData=JSON.parse(sessionStorage.getItem('trip_request')||'null'),money=n=>`₹${Math.round(Number(n)||0).toLocaleString('en-IN')}`,escapeHtml=v=>String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+const root=document.querySelector('#results'),params=new URLSearchParams(location.search),tripId=Number(params.get('trip')),requestData=JSON.parse(sessionStorage.getItem('trip_request')||'null');
+const { escapeHtml, money } = Wayfinder;
 let progressTimer;
 const stopProgress=()=>clearInterval(progressTimer);
 
