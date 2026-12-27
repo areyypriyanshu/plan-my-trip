@@ -229,3 +229,9 @@ h1,h2,h3,.brand{font-optical-sizing:auto}
   .trip-form fieldset{padding:16px 0 4px}
   .trip-form .button.large{width:100%;justify-content:center;margin-top:8px}
 }
+@media(max-width:900px){
+  .planner-mobile-art{height:178px;padding-bottom:46px}
+  .trip-form input{min-width:0}
+  .trip-form .form-row label{min-width:0}
+  .trip-form .pills label{text-transform:none;font-size:13px;letter-spacing:0}
+}
